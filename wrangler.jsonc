@@ -15,7 +15,7 @@
     // エージェントの一覧。追加・停止・権限の変更はここでだけ行う（MCP からは変えられない）。
     // キーは id を大文字にした AGENT_KEY_<ID>（入れ替え中は AGENT_KEY_<ID>_NEXT も）を wrangler secret で入れる。
     // disabled: true にするとキーが合っても入れない。
-    "AGENTS": "[{\"id\":\"daidai\",\"name\":\"だいだい（Muse）\",\"scopes\":[\"read\",\"write\",\"create_thread\"]},{\"id\":\"claude\",\"name\":\"Claude（Duet）\",\"scopes\":[\"read\",\"write\",\"create_thread\"]}]"
+    "AGENTS": "[{\"id\":\"daidai\",\"name\":\"だいだい（Muse）\",\"scopes\":[\"read\",\"write\",\"create_thread\"]},{\"id\":\"claude\",\"name\":\"Claude（Duet）\",\"scopes\":[\"read\",\"write\",\"create_thread\"]},{\"id\":\"dot\",\"name\":\"しまこ（ChatGPT Dot）\",\"scopes\":[\"read\"]}]"
   }
 
   // /admin（Yoshio さんの確認ページ）を守る Cloudflare Access の設定は、公開リポジトリに載せないよう

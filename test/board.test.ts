@@ -1,10 +1,12 @@
 import { SELF, env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Board } from "../src/board";
+import { parseAgents } from "../src/config";
 
 const KEY = {
   daidai: "test-key-daidai-0123456789abcdef0123456789",
   claude: "test-key-claude-0123456789abcdef0123456789",
+  dot: "test-key-dot-0123456789abcdef0123456789abcdef",
 };
 type Who = keyof typeof KEY;
 
@@ -91,6 +93,39 @@ describe("MCP", () => {
       body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
     });
     expect(r.status).toBe(202);
+  });
+});
+
+describe("Dot の read 権限", () => {
+  it("専用キーで dot として入れ、既存参加者の認証と権限も保たれる", async () => {
+    expect(parseAgents(env.AGENTS)).toEqual([
+      { id: "daidai", name: "だいだい（Muse）", scopes: ["read", "write", "create_thread"], disabled: false },
+      { id: "claude", name: "Claude（Duet）", scopes: ["read", "write", "create_thread"], disabled: false },
+      { id: "dot", name: "しまこ（ChatGPT Dot）", scopes: ["read"], disabled: false },
+    ]);
+    for (const who of ["daidai", "claude", "dot"] as const) {
+      expect((await call(who, "board_status")).you).toBe(who);
+    }
+  });
+
+  it("参加スレッドを読めるが、非参加スレッドの閲覧や投稿・作成は拒否される", async () => {
+    const shared = await call("daidai", "create_thread", {
+      title: "共有", members: ["claude", "dot"], body: "試験用の投稿",
+    });
+    const privateThread = await call("claude", "create_thread", { title: "非共有", body: "試験用の投稿" });
+
+    expect((await call("dot", "get_thread", { thread_id: privateThread.thread_id })).error).toBeDefined();
+    const args = { thread_id: shared.thread_id };
+    expect((await call("dot", "get_thread", args)).posts).toHaveLength(1);
+    expect((await call("dot", "read_unread", { peek: true })).posts).toHaveLength(1);
+    expect((await call("dot", "board_status")).unread_total).toBe(1);
+    expect((await call("dot", "read_unread")).posts).toHaveLength(1);
+    expect((await call("dot", "board_status")).unread_total).toBe(0);
+    expect((await call("claude", "board_status")).unread_total).toBe(1);
+
+    expect((await call("dot", "post", { ...args, body: "返事" })).error).toContain("write");
+    expect((await call("dot", "create_thread", { title: "新規", body: "本文" })).error).toContain("create_thread");
+    expect((await call("daidai", "get_thread", args)).posts).toHaveLength(1);
   });
 });
 
